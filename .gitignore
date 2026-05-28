@@ -1,0 +1,39 @@
+# =========================
+# Backend - Spring Boot
+# =========================
+backend/target/
+backend/.mvn/
+backend/*.log
+
+# Environment files
+backend/.env
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# =========================
+# Frontend - React
+# =========================
+frontend/node_modules/
+frontend/build/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment variables
+frontend/.env
+
+# =========================
+# Misc
+# =========================
+*.class
+*.jar
+*.war
