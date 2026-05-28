@@ -35,7 +35,6 @@ export default function RegisterPage() {
     <div className="min-h-screen bg-gradient-to-br from-slate-900 to-blue-900 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="text-5xl mb-3">⚡</div>
           <h1 className="text-3xl font-bold text-white">DevFlow Lite</h1>
           <p className="text-slate-400 mt-1">Create your account</p>
         </div>

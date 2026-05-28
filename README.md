@@ -1,8 +1,10 @@
-# ⚡ DevFlow Lite – DevSecOps Workflow Management Platform
+# DevFlow Lite
 
-A full-stack enterprise-grade platform for managing deployment workflows, release approvals, and audit history across software teams.
+AI-Powered DevSecOps Workflow Management Platform built using Java, Spring Boot, React.js, JWT Authentication, REST APIs, and MySQL.
 
----
+## Preview
+
+![Admin Dashboard](screenshots/admin-dashboard.png)
 
 ## 📋 Table of Contents
 
@@ -16,6 +18,7 @@ A full-stack enterprise-grade platform for managing deployment workflows, releas
 8. [RBAC Implementation](#rbac-implementation)
 9. [Database Relationships](#database-relationships)
 10. [Deployment Workflow State Machine](#deployment-workflow-state-machine)
+11. [Screenshots](#screenshots)
 
 ---
 
@@ -481,3 +484,30 @@ Every transition creates an `AuditLog` entry and a `Notification` for the develo
 3. Run "Login (Admin) – Save Token" first → token auto-saved to collection variable
 4. Run "Login (Developer) – Save Token" → dev token saved
 5. All other requests use `{{adminToken}}` or `{{devToken}}` automatically
+
+
+# Screenshots
+
+## Login Page
+![Login Page](screenshots/login-page.png)
+
+## Registration Page
+![Registration Page](screenshots/registration-page.png)
+
+## Developer Dashboard
+![Developer Dashboard](screenshots/developer-dashboard.png)
+
+## Admin Dashboard
+![Admin Dashboard](screenshots/admin-dashboard.png)
+
+## Deployment Request
+![Deployment Request](screenshots/deployment-request.png)
+
+## Deployments List
+![Deployments List](screenshots/deployments-list.png)
+
+## Admin Approval Panel
+![Admin Approval Panel](screenshots/admin-approval-panel.png)
+
+## Audit Logs
+![Audit Logs](screenshots/audit-logs.png)
