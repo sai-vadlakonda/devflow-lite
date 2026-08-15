@@ -1,4 +1,4 @@
-# DevFlow Lite
+# DevFlow
 
 AI-Powered DevSecOps Workflow Management Platform built using Java, Spring Boot, React.js, JWT Authentication, REST APIs, and MySQL.
 
