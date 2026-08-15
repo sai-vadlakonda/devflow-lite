@@ -1,291 +1,186 @@
 # DevFlow
 
-AI-Powered DevSecOps Workflow Management Platform built using Java, Spring Boot, React.js, JWT Authentication, REST APIs, and MySQL.
+AI-Powered DevSecOps Workflow Management Platform built using **Java, Spring Boot, Spring Security, React.js, JWT Authentication, REST APIs, JPA/Hibernate, and MySQL**.
 
-## Preview
+DevFlow is a full-stack deployment workflow management platform designed to centralize software deployment requests, approval processes, audit tracking, notifications, and deployment analytics.
 
-![Admin Dashboard](screenshots/admin-dashboard.png)
+It provides a structured workflow for managing deployments across **DEV, QA, UAT, and PROD** environments while enforcing authentication, role-based authorization, workflow validation, and auditability.
+
+---
 
 ## 📋 Table of Contents
 
 1. [Project Overview](#project-overview)
-2. [Tech Stack](#tech-stack)
-3. [Folder Structure](#folder-structure)
-4. [Setup & Run Instructions](#setup--run-instructions)
-5. [API Documentation](#api-documentation)
-6. [Architecture Explained](#architecture-explained)
-7. [JWT Authentication Flow](#jwt-authentication-flow)
-8. [RBAC Implementation](#rbac-implementation)
-9. [Database Relationships](#database-relationships)
-10. [Deployment Workflow State Machine](#deployment-workflow-state-machine)
-11. [Screenshots](#screenshots)
+2. [Problem Statement](#problem-statement)
+3. [Solution](#solution)
+4. [Key Features](#key-features)
+5. [How DevFlow Works](#how-devflow-works)
+6. [Deployment Workflow](#deployment-workflow)
+7. [User Roles](#user-roles)
+8. [Real-World Use Cases](#real-world-use-cases)
+9. [Tech Stack](#tech-stack)
+10. [Project Structure](#project-structure)
+11. [System Architecture](#system-architecture)
+12. [Authentication and Security](#authentication-and-security)
+13. [JWT Authentication Flow](#jwt-authentication-flow)
+14. [RBAC Implementation](#rbac-implementation)
+15. [Database Design](#database-design)
+16. [REST API Documentation](#rest-api-documentation)
+17. [Setup and Installation](#setup-and-installation)
+18. [Running the Application](#running-the-application)
+19. [Demo Accounts](#demo-accounts)
+20. [Postman API Testing](#postman-api-testing)
+21. [Engineering Highlights](#engineering-highlights)
+22. [Future Enhancements](#future-enhancements)
+23. [License](#license)
 
 ---
 
-## Project Overview
+# Project Overview
 
-DevFlow Lite centralizes deployment coordination for software teams. Instead of tracking deployments across Slack, Jira, and spreadsheets, teams use one platform to:
+Modern software teams often coordinate deployments using multiple tools such as communication platforms, issue trackers, spreadsheets, and manual approval processes.
 
-- Submit deployment requests (Developers)
-- Approve/reject/track deployments (Admins)
-- View audit history for every status change
-- Receive in-app notifications on deployment updates
-- Analyze team-wide deployment health via the dashboard
+This can make it difficult to answer important questions:
 
----
+- Who requested a deployment?
+- Which environment is being targeted?
+- Who approved or rejected the deployment?
+- What is the current deployment status?
+- Who performed a specific action?
+- What happened during the deployment lifecycle?
+- Which deployments are currently pending?
+- How healthy is the deployment pipeline?
 
-## Tech Stack
+**DevFlow** addresses these challenges by providing a centralized platform for deployment lifecycle management.
 
-| Layer     | Technology                              |
-|-----------|-----------------------------------------|
-| Backend   | Java 21, Spring Boot 3.2, Spring Security, Spring Data JPA |
-| Auth      | JWT (jjwt 0.12), BCrypt                 |
-| Database  | MySQL 8                                 |
-| Build     | Maven                                   |
-| Frontend  | React 18, React Router v6, Axios        |
-| Styling   | Tailwind CSS                            |
+The platform allows developers to submit deployment requests while administrators review, approve, reject, and monitor those requests through a controlled workflow.
+
+Every important workflow transition is recorded through an audit trail, while notifications keep users informed about deployment updates.
 
 ---
 
-## Folder Structure
+# Problem Statement
 
-```
-devflow-lite/
-├── backend/
-│   ├── pom.xml
-│   └── src/main/java/com/devflow/
-│       ├── DevflowLiteApplication.java
-│       ├── config/
-│       │   └── SecurityConfig.java          # Spring Security + CORS + JWT filter chain
-│       ├── controller/
-│       │   ├── AuthController.java          # POST /api/auth/register, /login
-│       │   ├── DeploymentController.java    # CRUD + review endpoints
-│       │   ├── DashboardController.java     # GET /api/dashboard
-│       │   ├── NotificationController.java  # GET/PUT /api/notifications
-│       │   └── AuditController.java         # GET /api/admin/audit-logs
-│       ├── service/
-│       │   ├── AuthService.java
-│       │   ├── DeploymentService.java       # Core business logic + state machine
-│       │   ├── AuditLogService.java
-│       │   ├── NotificationService.java
-│       │   └── DashboardService.java
-│       ├── repository/
-│       │   ├── UserRepository.java
-│       │   ├── DeploymentRequestRepository.java
-│       │   ├── AuditLogRepository.java
-│       │   └── NotificationRepository.java
-│       ├── entity/
-│       │   ├── User.java
-│       │   ├── DeploymentRequest.java
-│       │   ├── AuditLog.java
-│       │   ├── Notification.java
-│       │   ├── Role.java                    # ADMIN, DEVELOPER
-│       │   ├── DeploymentStatus.java        # PENDING, APPROVED, REJECTED, DEPLOYED, FAILED
-│       │   ├── Environment.java             # DEV, QA, UAT, PROD
-│       │   └── NotificationType.java
-│       ├── dto/
-│       │   ├── request/
-│       │   │   ├── AuthRequest.java         # Register + Login DTOs
-│       │   │   └── DeploymentRequestDTO.java# Create + Update + Review DTOs
-│       │   └── response/
-│       │       ├── AuthResponse.java
-│       │       ├── DeploymentResponse.java
-│       │       ├── AuditLogResponse.java
-│       │       ├── NotificationResponse.java
-│       │       └── DashboardResponse.java
-│       ├── security/
-│       │   ├── JwtUtils.java               # Token generation + validation
-│       │   ├── JwtAuthFilter.java          # Per-request JWT interceptor
-│       │   └── UserDetailsServiceImpl.java # Loads user from DB for Spring Security
-│       └── exception/
-│           ├── GlobalExceptionHandler.java  # @RestControllerAdvice
-│           ├── ResourceNotFoundException.java
-│           ├── UnauthorizedActionException.java
-│           └── BadRequestException.java
-│
-├── frontend/
-│   ├── package.json
-│   ├── tailwind.config.js
-│   └── src/
-│       ├── App.jsx                          # Route definitions
-│       ├── index.js / index.css
-│       ├── context/
-│       │   └── AuthContext.jsx              # Global auth state (JWT + user)
-│       ├── services/
-│       │   └── api.js                       # Axios instance + all API calls
-│       ├── components/shared/
-│       │   ├── Layout.jsx                   # Sidebar + Outlet wrapper
-│       │   ├── Sidebar.jsx                  # Navigation with role-based items
-│       │   ├── ProtectedRoute.jsx           # Route guard
-│       │   └── StatusBadge.jsx              # Color-coded status chip
-│       └── pages/
-│           ├── LoginPage.jsx
-│           ├── RegisterPage.jsx
-│           ├── DashboardPage.jsx
-│           ├── DeploymentListPage.jsx
-│           ├── DeploymentFormPage.jsx       # Create + Edit
-│           ├── DeploymentDetailPage.jsx
-│           ├── AdminApprovalPanel.jsx
-│           ├── AuditLogsPage.jsx
-│           └── NotificationsPage.jsx
-│
-└── docs/
-    ├── schema.sql                           # MySQL DDL
-    ├── seed-data.sql                        # Sample data
-    ├── DevFlowLite.postman_collection.json  # Postman API tests
-    └── README.md
-```
+Software deployment processes can become difficult to manage when different activities are distributed across multiple tools.
+
+Common challenges include:
+
+- Manual deployment approvals
+- Lack of centralized deployment visibility
+- Unclear ownership of deployment requests
+- Difficulty tracking deployment history
+- Limited authorization controls
+- Invalid or uncontrolled status transitions
+- Lack of auditability
+- Manual communication of deployment updates
+- Limited deployment analytics
+
+DevFlow solves these problems by bringing deployment coordination, authorization, workflow management, auditing, notifications, and analytics into a single application.
 
 ---
 
-## Setup & Run Instructions
+# Solution
 
-### Prerequisites
+DevFlow introduces a centralized deployment lifecycle where:
 
-- Java 21
-- Maven 3.9+
-- MySQL 8
-- Node.js 18+ and npm
-- Git
+1. Developers submit deployment requests.
+2. Requests are associated with a target environment.
+3. Administrators review deployment requests.
+4. Administrators approve or reject requests.
+5. Backend services validate deployment state transitions.
+6. Important workflow actions are recorded in audit logs.
+7. Relevant users receive notifications.
+8. Dashboard analytics provide deployment visibility.
 
-### 1. Database Setup
-
-```sql
--- In MySQL:
-CREATE DATABASE devflow_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- Run the schema (Hibernate will also auto-create on first run):
--- source docs/schema.sql
-
--- Load seed data:
--- source docs/seed-data.sql
-```
-
-### 2. Backend Setup
-
-```bash
-cd backend
-
-# Edit database credentials:
-# src/main/resources/application.properties
-# → spring.datasource.username=root
-# → spring.datasource.password=your_password
-
-# Build and run:
-mvn spring-boot:run
-
-# OR build JAR then run:
-mvn clean package -DskipTests
-java -jar target/devflow-lite-1.0.0.jar
-```
-
-Backend starts on **http://localhost:8080**
-
-### 3. Frontend Setup
-
-```bash
-cd frontend
-
-# Install dependencies:
-npm install
-
-# Install Tailwind:
-npm install -D tailwindcss postcss autoprefixer
-npx tailwindcss init -p
-
-# Start dev server:
-npm start
-```
-
-Frontend starts on **http://localhost:3000**
-
-### Demo Accounts (after loading seed data)
-
-| Username     | Password    | Role      |
-|--------------|-------------|-----------|
-| admin_alice  | password123 | ADMIN     |
-| admin_bob    | password123 | ADMIN     |
-| dev_charlie  | password123 | DEVELOPER |
-| dev_diana    | password123 | DEVELOPER |
-| dev_evan     | password123 | DEVELOPER |
+This creates a structured, secure, and traceable deployment process.
 
 ---
 
-## API Documentation
+# Key Features
 
-### Base URL: `http://localhost:8080/api`
+## Deployment Management
 
-All protected routes require: `Authorization: Bearer <jwt_token>`
+- Create deployment requests
+- View deployment requests
+- Update pending deployment requests
+- Delete pending deployment requests
+- View deployment details
+- Track deployment status
+- Target specific environments
+- Monitor deployment history
 
-### Auth Endpoints (Public)
+Supported environments:
 
-| Method | Endpoint         | Description           | Auth |
-|--------|------------------|-----------------------|------|
-| POST   | /auth/register   | Register new user     | None |
-| POST   | /auth/login      | Login, returns JWT    | None |
+```text
+DEV
+QA
+UAT
+PROD
 
-**Register Request:**
-```json
-{
-  "username": "john_dev",
-  "fullName": "John Developer",
-  "email": "john@example.com",
-  "password": "password123",
-  "role": "DEVELOPER"
-}
-```
+Approval Workflow
 
-**Login Response:**
-```json
-{
-  "token": "eyJhbGciOiJIUzI1NiJ9...",
-  "type": "Bearer",
-  "userId": 3,
-  "username": "dev_charlie",
-  "fullName": "Charlie Dev",
-  "role": "DEVELOPER"
-}
-```
+Administrators can:
 
-### Deployment Endpoints
+Review deployment requests
+Approve deployments
+Reject deployments
+Update deployment status
+Add review notes
+Monitor deployment activity
 
-| Method | Endpoint                      | Description                    | Role         |
-|--------|-------------------------------|--------------------------------|--------------|
-| GET    | /deployments                  | All deployments                | ADMIN        |
-| GET    | /deployments/my               | Current user's deployments     | Any          |
-| GET    | /deployments/:id              | Single deployment              | Any          |
-| POST   | /deployments                  | Create deployment request      | DEV + ADMIN  |
-| PUT    | /deployments/:id              | Update (PENDING only)          | Creator only |
-| DELETE | /deployments/:id              | Delete (PENDING only)          | Creator only |
-| POST   | /deployments/:id/review       | Approve/reject/update status   | ADMIN        |
-| GET    | /deployments/:id/audit-logs   | Audit trail for deployment     | Any          |
+Developers can:
 
-**Create Deployment Request:**
-```json
-{
-  "projectName": "Payment Service",
-  "versionNumber": "v2.1.0",
-  "deploymentNotes": "Added Stripe integration. Includes DB migration.",
-  "targetEnvironment": "PROD"
-}
-```
+Create deployment requests
+View their deployments
+Update pending requests
+Track deployment status
+View deployment audit history
+Receive deployment notifications
+Audit Trail
 
-**Review Deployment (Admin):**
-```json
-{
-  "status": "APPROVED",
-  "reviewNotes": "Approved after successful UAT. Deploy in maintenance window."
-}
-```
+DevFlow maintains an audit history for important deployment activities.
 
-### Dashboard
+Audit records capture:
 
-| Method | Endpoint    | Description          | Role |
-|--------|-------------|----------------------|------|
-| GET    | /dashboard  | Deployment analytics | Any  |
+Deployment actions
+Status changes
+Approval actions
+Rejection actions
+User performing the action
+Associated deployment request
+Timestamp of the operation
 
-**Response:**
-```json
+This provides traceability throughout the deployment lifecycle.
+
+Notifications
+
+The notification system keeps users informed about important deployment events.
+
+Users can:
+
+View notifications
+Check unread notification count
+Mark individual notifications as read
+Mark all notifications as read
+
+Notifications are generated when relevant deployment workflow events occur.
+
+Deployment Dashboard
+
+The dashboard provides centralized visibility into deployment activity.
+
+It tracks metrics such as:
+
+Total deployments
+Pending deployments
+Approved deployments
+Rejected deployments
+Deployed requests
+Failed deployments
+Unread notifications
+
+Example dashboard response:
+
 {
   "totalDeployments": 12,
   "pendingDeployments": 3,
@@ -295,219 +190,814 @@ All protected routes require: `Authorization: Bearer <jwt_token>`
   "failedDeployments": 1,
   "unreadNotifications": 4
 }
-```
+Authentication
 
-### Notifications
+DevFlow uses secure authentication based on:
 
-| Method | Endpoint                      | Description          | Role |
-|--------|-------------------------------|----------------------|------|
-| GET    | /notifications                | All notifications    | Any  |
-| GET    | /notifications/unread-count   | Badge count          | Any  |
-| PUT    | /notifications/mark-all-read  | Mark all read        | Any  |
-| PUT    | /notifications/:id/read       | Mark one read        | Any  |
+JWT
+Spring Security
+BCrypt password hashing
+Authentication filters
+Protected REST endpoints
 
-### Admin
+Authentication is stateless and token-based.
 
-| Method | Endpoint            | Description         | Role  |
-|--------|---------------------|---------------------|-------|
-| GET    | /admin/audit-logs   | All platform logs   | ADMIN |
+Role-Based Access Control
 
----
+The application supports two primary roles:
 
-## Architecture Explained
+ADMIN
 
-### Request Lifecycle
+Administrators can:
 
-```
-Browser (React)
-    │  HTTP Request + JWT Header
-    ▼
-JwtAuthFilter (Spring Security Filter)
-    │  Validates token, sets SecurityContext
-    ▼
-DispatcherServlet
-    │  Routes to correct controller
-    ▼
-@RestController (Controller Layer)
-    │  Validates request body (@Valid)
-    │  Extracts current user (@AuthenticationPrincipal)
-    ▼
-@Service (Service Layer)
-    │  Business logic + authorization checks
-    │  Transaction management (@Transactional)
-    ▼
-@Repository (Repository Layer)
-    │  JPA queries to MySQL
-    ▼
-MySQL Database
-    │  Returns entity
-    ▼
-Service → maps to DTO
-    │
-Controller → ResponseEntity<DTO>
-    │  JSON serialization
-    ▼
-Browser receives JSON response
-```
+Review deployment requests
+Approve deployments
+Reject deployments
+Update deployment status
+View platform-wide deployment information
+Access administrative audit logs
+Monitor deployment activity
+DEVELOPER
 
----
+Developers can:
 
-## JWT Authentication Flow
+Create deployment requests
+View their deployments
+Update pending deployments
+Track deployment status
+View deployment-specific audit history
+Receive notifications
 
-```
-1. User submits login form (username + password)
+Authorization is enforced through both backend security rules and frontend route protection.
 
-2. POST /api/auth/login → AuthController.login()
-   └── AuthService.login()
-       └── AuthenticationManager.authenticate()
-           └── UserDetailsServiceImpl.loadUserByUsername()
-               └── Loads User from DB
-           └── BCryptPasswordEncoder.matches() → verifies password
-       └── JwtUtils.generateToken() → creates signed JWT
-   └── Returns LoginResponse { token, userId, role, ... }
+How DevFlow Works
 
-3. Frontend stores token in localStorage
-   localStorage.setItem('devflow_token', token)
+The overall workflow can be summarized as:
 
-4. Every subsequent request:
-   axios.interceptors.request → adds "Authorization: Bearer <token>"
+Developer
+    |
+    | Create Deployment Request
+    v
++----------------------+
+|       PENDING        |
++----------+-----------+
+           |
+           | Admin Review
+           v
+     +-----+------+
+     |            |
+     v            v
++---------+   +----------+
+| APPROVED|   | REJECTED |
++----+----+   +----------+
+     |
+     v
++----------+
+| DEPLOYED |
++----+-----+
+     |
+     v
++----------+
+|  FAILED  |
++----------+
 
-5. Backend – JwtAuthFilter (runs before every request):
-   a. Extracts token from Authorization header
-   b. JwtUtils.extractUsername(token)
-   c. UserDetailsService.loadUserByUsername()
-   d. JwtUtils.validateToken(token, userDetails)
-   e. If valid → SecurityContextHolder.setAuthentication(...)
-   f. Controller receives @AuthenticationPrincipal UserDetails
+Every state transition is validated by the backend before the status is updated.
 
-6. On 401 → axios response interceptor clears localStorage + redirects to /login
-```
+Each important transition creates:
 
----
+An audit log
+A notification for the relevant developer
+Deployment Workflow
 
-## RBAC Implementation
+Every new deployment request starts in:
 
-### Backend (Spring Security)
+PENDING
 
-```java
-// SecurityConfig.java – URL-level rules
+Administrators can review the request and move it through valid workflow states.
+
+Supported transitions include:
+
+PENDING → APPROVED
+PENDING → REJECTED
+
+
+APPROVED → DEPLOYED
+APPROVED → REJECTED
+
+
+DEPLOYED → FAILED
+
+Terminal states include:
+
+REJECTED
+FAILED
+
+The deployment workflow is implemented as a state machine inside:
+
+DeploymentService.java
+
+Each transition is validated before being persisted.
+
+Every valid transition creates an:
+
+AuditLog
+
+and an associated:
+
+Notification
+
+for the relevant developer.
+
+User Roles
+Role	Capabilities
+ADMIN	Review, approve, reject, monitor deployments, access audit logs
+DEVELOPER	Create, update, and track deployments, view audit history, receive notifications
+Real-World Use Cases
+1. Software Release Management
+
+Development teams can submit deployment requests for new application releases and track them through an approval lifecycle.
+
+2. Production Deployment Approval
+
+Before deploying an application to production, a developer can submit a deployment request for administrative review.
+
+Administrators can approve or reject the request based on release readiness.
+
+3. Multi-Environment Deployment Tracking
+
+Teams can track deployments across multiple environments:
+
+DEV → QA → UAT → PROD
+
+This provides visibility into the environment targeted by each deployment request.
+
+4. Deployment Auditability
+
+Organizations can maintain a complete history of deployment activities and identify which users performed specific workflow actions.
+
+This can support:
+
+Internal auditing
+Release tracking
+Operational troubleshooting
+Accountability
+Deployment investigation
+5. Team Deployment Monitoring
+
+The dashboard provides deployment metrics that help teams monitor:
+
+Pending deployments
+Approved releases
+Completed deployments
+Failed deployments
+Notification activity
+Tech Stack
+Backend
+Technology	Purpose
+Java 21	Backend programming language
+Spring Boot 3.2	Application framework
+Spring Security	Authentication and authorization
+Spring Data JPA	Data persistence
+Hibernate	ORM
+JWT	Stateless authentication
+BCrypt	Password hashing
+Maven	Build and dependency management
+Frontend
+Technology	Purpose
+React 18	User interface
+React Router v6	Client-side routing
+Axios	HTTP communication
+Tailwind CSS	UI styling
+Database
+MySQL 8
+Project Structure
+
+The public project is branded as DevFlow, while the current internal source structure retains the existing devflow-lite directory and application class names.
+
+devflow-lite/
+│       │
+│       ├── repository/
+│       │   ├── UserRepository.java
+│       │   ├── DeploymentRequestRepository.java
+│       │   ├── AuditLogRepository.java
+│       │   └── NotificationRepository.java
+│       │
+│       ├── entity/
+│       │   ├── User.java
+│       │   ├── DeploymentRequest.java
+│       │   ├── AuditLog.java
+│       │   ├── Notification.java
+│       │   ├── Role.java
+│       │   ├── DeploymentStatus.java
+│       │   ├── Environment.java
+│       │   └── NotificationType.java
+│       │
+│       ├── dto/
+│       │   ├── request/
+│       │   │   ├── AuthRequest.java
+│       │   │   └── DeploymentRequestDTO.java
+│       │   │
+│       │   └── response/
+│       │       ├── AuthResponse.java
+│       │       ├── DeploymentResponse.java
+│       │       ├── AuditLogResponse.java
+│       │       ├── NotificationResponse.java
+│       │       └── DashboardResponse.java
+│       │
+│       ├── security/
+│       │   ├── JwtUtils.java
+│       │   ├── JwtAuthFilter.java
+│       │   └── UserDetailsServiceImpl.java
+│       │
+│       └── exception/
+│           ├── GlobalExceptionHandler.java
+│           ├── ResourceNotFoundException.java
+│           ├── UnauthorizedActionException.java
+│           └── BadRequestException.java
+│
+├── frontend/
+│   ├── package.json
+│   ├── tailwind.config.js
+│   │
+│   └── src/
+│       ├── App.jsx
+│       ├── index.js
+│       ├── index.css
+│       │
+│       ├── context/
+│       │   └── AuthContext.jsx
+│       │
+│       ├── services/
+│       │   └── api.js
+│       │
+│       ├── components/
+│       │   └── shared/
+│       │       ├── Layout.jsx
+│       │       ├── Sidebar.jsx
+│       │       ├── ProtectedRoute.jsx
+│       │       └── StatusBadge.jsx
+│       │
+│       └── pages/
+│           ├── LoginPage.jsx
+│           ├── RegisterPage.jsx
+│           ├── DashboardPage.jsx
+│           ├── DeploymentListPage.jsx
+│           ├── DeploymentFormPage.jsx
+│           ├── DeploymentDetailPage.jsx
+│           ├── AdminApprovalPanel.jsx
+│           ├── AuditLogsPage.jsx
+│           └── NotificationsPage.jsx
+│
+└── docs/
+    ├── schema.sql
+    ├── seed-data.sql
+    ├── DevFlowLite.postman_collection.json
+    └── README.md
+System Architecture
+
+DevFlow follows a layered full-stack architecture.
+
+                    +----------------------+
+                    |       React.js       |
+                    |      Frontend UI     |
+                    +----------+-----------+
+                               |
+                               | HTTP / JSON
+                               | JWT
+                               v
+                    +----------------------+
+                    |    Spring Security   |
+                    |    JWT Auth Filter   |
+                    +----------+-----------+
+                               |
+                               v
+                    +----------------------+
+                    |   Controller Layer   |
+                    |      REST APIs       |
+                    +----------+-----------+
+                               |
+                               v
+                    +----------------------+
+                    |    Service Layer     |
+                    |   Business Logic     |
+                    | Authorization Rules  |
+                    | Transaction Handling |
+                    +----------+-----------+
+                               |
+                               v
+                    +----------------------+
+                    |  Repository Layer    |
+                    |    Spring Data JPA   |
+                    +----------+-----------+
+                               |
+                               v
+                    +----------------------+
+                    |       MySQL 8        |
+                    |       Database       |
+                    +----------------------+
+Authentication and Security
+
+DevFlow implements stateless authentication using JSON Web Tokens.
+
+The security architecture includes:
+
+Spring Security
+JWT authentication
+BCrypt password hashing
+JWT request filtering
+Protected REST endpoints
+Role-based authorization
+Frontend route protection
+JWT Authentication Flow
+1. User submits username and password
+                |
+                v
+2. POST /api/auth/login
+                |
+                v
+3. AuthController
+                |
+                v
+4. AuthService
+                |
+                v
+5. AuthenticationManager
+                |
+                v
+6. UserDetailsServiceImpl
+                |
+                v
+7. User loaded from MySQL
+                |
+                v
+8. BCrypt password verification
+                |
+                v
+9. JwtUtils generates signed JWT
+                |
+                v
+10. Token returned to frontend
+
+For subsequent requests:
+
+React Frontend
+      |
+      | Authorization: Bearer <JWT>
+      v
+JwtAuthFilter
+      |
+      | Validate token
+      v
+SecurityContext
+      |
+      v
+Controller
+      |
+      v
+Service
+      |
+      v
+Repository
+      |
+      v
+MySQL
+
+The frontend stores the authenticated session token and Axios automatically attaches the token to protected requests.
+
+RBAC Implementation
+
+DevFlow implements Role-Based Access Control using Spring Security.
+
+Backend Authorization
+
+URL-level authorization:
+
 .authorizeHttpRequests(auth -> auth
     .requestMatchers("/api/auth/**").permitAll()
     .requestMatchers("/api/admin/**").hasRole("ADMIN")
-    .requestMatchers(HttpMethod.POST, "/api/deployments").hasAnyRole("DEVELOPER","ADMIN")
+    .requestMatchers(HttpMethod.POST, "/api/deployments")
+        .hasAnyRole("DEVELOPER", "ADMIN")
     .anyRequest().authenticated()
 )
 
-// Controller – method-level rules via @PreAuthorize
-@PostMapping("/{id}/review")
+Method-level authorization:
+
 @PreAuthorize("hasRole('ADMIN')")
-public ResponseEntity<DeploymentResponse> reviewDeployment(...) { ... }
-```
 
-Spring Security checks `ROLE_ADMIN` / `ROLE_DEVELOPER` granted authorities,
-set in `UserDetailsServiceImpl` from the `User.role` field.
+Administrators and developers receive different permissions based on their assigned role.
 
-### Frontend (React)
+Frontend Authorization
 
-```jsx
-// ProtectedRoute.jsx – role-gated routes
+The React application uses protected routes for role-specific pages.
+
+Example:
+
 <Route element={<ProtectedRoute requiredRole="ADMIN" />}>
-  <Route path="/admin/approvals" element={<AdminApprovalPanel />} />
+    <Route
+        path="/admin/approvals"
+        element={<AdminApprovalPanel />}
+    />
 </Route>
 
-// Sidebar – role-based navigation items
-const navItems = [
-  { to: '/admin/approvals', roles: ['ADMIN'] },   // Only shown to admins
-  { to: '/new-deployment',  roles: ['DEVELOPER', 'ADMIN'] },
-];
-```
+The navigation menu also displays role-specific options.
 
----
+Database Design
 
-## Database Relationships
+DevFlow uses a relational MySQL database.
 
-```
+Primary entities include:
+
+User
+DeploymentRequest
+AuditLog
+Notification
+Database Relationships
 users (1) ──────────────────── (N) deployment_requests
-  │           created_by_user_id FK
-  │
+              created_by_user_id FK
+
+
 users (1) ──────────────────── (N) deployment_requests
-              reviewed_by_user_id FK (nullable)
+              reviewed_by_user_id FK
+
 
 users (1) ──────────────────── (N) audit_logs
               performed_by_user_id FK
 
+
 users (1) ──────────────────── (N) notifications
               user_id FK
+
 
 deployment_requests (1) ─────── (N) audit_logs
               deployment_request_id FK
 
+
 deployment_requests (1) ─────── (N) notifications
               deployment_request_id FK
-```
 
----
+This relational model maintains relationships between users, deployment requests, audit records, and notifications.
 
-## Deployment Workflow State Machine
+REST API Documentation
 
-```
-                  ┌─────────┐
-                  │ PENDING │  ← All new requests start here
-                  └────┬────┘
-           ┌───────────┼───────────┐
-           ▼                       ▼
-      ┌──────────┐           ┌──────────┐
-      │ APPROVED │           │ REJECTED │  ← Terminal state
-      └────┬─────┘           └──────────┘
-           │
-     ┌─────┴──────┐
-     ▼            ▼
-┌──────────┐  ┌──────────┐
-│ DEPLOYED │  │ REJECTED │
-└────┬─────┘  └──────────┘
-     │
-     ▼
-┌────────┐
-│ FAILED │  ← Terminal state
-└────────┘
-```
+Base URL:
 
-Each transition is validated in `DeploymentService.validateStatusTransition()`.
-Every transition creates an `AuditLog` entry and a `Notification` for the developer.
+http://localhost:8080/api
 
----
+Protected endpoints require:
 
-## Running Postman Tests
+Authorization: Bearer <jwt_token>
+Authentication Endpoints
+Method	Endpoint	Description	Access
+POST	/auth/register	Register a new user	Public
+POST	/auth/login	Authenticate and receive JWT	Public
+Register Request
+{
+  "username": "john_dev",
+  "fullName": "John Developer",
+  "email": "john@example.com",
+  "password": "password123",
+  "role": "DEVELOPER"
+}
+Login Response
+{
+  "token": "eyJhbGciOiJIUzI1NiJ9...",
+  "type": "Bearer",
+  "userId": 3,
+  "username": "dev_charlie",
+  "fullName": "Charlie Dev",
+  "role": "DEVELOPER"
+}
+Deployment Endpoints
+Method	Endpoint	Description	Access
+GET	/deployments	View all deployments	ADMIN
+GET	/deployments/my	View current user's deployments	Authenticated
+GET	/deployments/:id	View deployment details	Authenticated
+POST	/deployments	Create deployment request	DEVELOPER / ADMIN
+PUT	/deployments/:id	Update pending deployment	Creator
+DELETE	/deployments/:id	Delete pending deployment	Creator
+POST	/deployments/:id/review	Approve/reject/update status	ADMIN
+GET	/deployments/:id/audit-logs	View deployment audit trail	Authenticated
+Create Deployment Request
+{
+  "projectName": "Payment Service",
+  "versionNumber": "v2.1.0",
+  "deploymentNotes": "Added Stripe integration. Includes DB migration.",
+  "targetEnvironment": "PROD"
+}
+Review Deployment
+{
+  "status": "APPROVED",
+  "reviewNotes": "Approved after successful UAT. Deploy in maintenance window."
+}
+Dashboard API
+Method	Endpoint	Description	Access
+GET	/dashboard	Retrieve deployment analytics	Authenticated
 
-1. Open Postman
-2. Import `docs/DevFlowLite.postman_collection.json`
-3. Run "Login (Admin) – Save Token" first → token auto-saved to collection variable
-4. Run "Login (Developer) – Save Token" → dev token saved
-5. All other requests use `{{adminToken}}` or `{{devToken}}` automatically
+Example response:
 
+{
+  "totalDeployments": 12,
+  "pendingDeployments": 3,
+  "approvedDeployments": 2,
+  "rejectedDeployments": 1,
+  "deployedDeployments": 5,
+  "failedDeployments": 1,
+  "unreadNotifications": 4
+}
+Notification APIs
+Method	Endpoint	Description
+GET	/notifications	Retrieve notifications
+GET	/notifications/unread-count	Retrieve unread notification count
+PUT	/notifications/mark-all-read	Mark all notifications as read
+PUT	/notifications/:id/read	Mark a specific notification as read
+Admin APIs
+Method	Endpoint	Description	Access
+GET	/admin/audit-logs	Retrieve platform-wide audit logs	ADMIN
+API Request Lifecycle
 
-# Screenshots
+A typical protected API request follows this path:
 
-## Login Page
-![Login Page](screenshots/login-page.png)
+Browser
+   |
+   | HTTP Request + JWT
+   v
+JwtAuthFilter
+   |
+   | Token validation
+   v
+DispatcherServlet
+   |
+   v
+Controller
+   |
+   | Request validation
+   v
+Service
+   |
+   | Business logic
+   | Authorization
+   | Transactions
+   v
+Repository
+   |
+   | JPA Query
+   v
+MySQL
+   |
+   v
+Entity
+   |
+   v
+DTO Mapping
+   |
+   v
+JSON Response
+   |
+   v
+Browser
+Setup and Installation
+Prerequisites
 
-## Registration Page
-![Registration Page](screenshots/registration-page.png)
+Install the following:
 
-## Developer Dashboard
-![Developer Dashboard](screenshots/developer-dashboard.png)
+Java 21
+Maven 3.9+
+MySQL 8
+Node.js 18+
+npm
+Git
 
-## Admin Dashboard
-![Admin Dashboard](screenshots/admin-dashboard.png)
+Verify the installations:
 
-## Deployment Request
-![Deployment Request](screenshots/deployment-request.png)
+java -version
+mvn -version
+mysql --version
+node -v
+npm -v
+git --version
+1. Clone the Repository
+git clone https://github.com/sai-vadlakonda/devflow.git
+cd devflow
+2. Database Setup
 
-## Deployments List
-![Deployments List](screenshots/deployments-list.png)
+Create the database:
 
-## Admin Approval Panel
-![Admin Approval Panel](screenshots/admin-approval-panel.png)
+CREATE DATABASE devflow_db
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
 
-## Audit Logs
-![Audit Logs](screenshots/audit-logs.png)
+The project contains:
+
+docs/schema.sql
+docs/seed-data.sql
+
+Run the schema and seed data using MySQL.
+
+Example:
+
+mysql -u root -p devflow_db < docs/schema.sql
+mysql -u root -p devflow_db < docs/seed-data.sql
+3. Backend Configuration
+
+Navigate to the backend:
+
+cd backend
+
+Open:
+
+src/main/resources/application.properties
+
+Configure your MySQL credentials:
+
+spring.datasource.url=jdbc:mysql://localhost:3306/devflow_db
+spring.datasource.username=root
+spring.datasource.password=your_password
+
+Do not commit real passwords, API keys, JWT secrets, or production credentials to GitHub.
+
+4. Run the Backend
+
+Start the Spring Boot application:
+
+mvn spring-boot:run
+
+Or build the application:
+
+mvn clean package -DskipTests
+
+Then run the generated JAR:
+
+java -jar target/devflow-lite-1.0.0.jar
+
+Backend:
+
+http://localhost:8080
+5. Run the Frontend
+
+Open another terminal:
+
+cd frontend
+
+Install dependencies:
+
+npm install
+
+Start the React development server:
+
+npm start
+
+Frontend:
+
+http://localhost:3000
+Demo Accounts
+
+After loading the seed data, the following accounts are available for local testing:
+
+Username	Password	Role
+admin_alice	password123	ADMIN
+admin_bob	password123	ADMIN
+dev_charlie	password123	DEVELOPER
+dev_diana	password123	DEVELOPER
+dev_evan	password123	DEVELOPER
+
+These credentials are intended only for local development and demonstration. Use secure credentials in production.
+
+Postman API Testing
+
+The repository includes a Postman collection:
+
+docs/DevFlowLite.postman_collection.json
+Testing Steps
+Start the Spring Boot backend.
+Open Postman.
+Import the DevFlow Postman collection.
+Run the Admin Login request.
+Run the Developer Login request.
+Save the generated JWT tokens.
+Execute deployment API requests.
+Test approval and rejection workflows.
+Verify deployment audit logs.
+Test notification endpoints.
+Verify dashboard analytics.
+
+The collection uses authentication tokens for protected API requests.
+
+Engineering Highlights
+
+DevFlow demonstrates practical software engineering concepts across the full stack.
+
+Backend Engineering
+Layered architecture
+RESTful API design
+Controller-Service-Repository pattern
+DTO-based request/response handling
+JPA/Hibernate persistence
+Transaction management
+Centralized exception handling
+Business rule validation
+Security Engineering
+JWT authentication
+Spring Security
+BCrypt password hashing
+Role-Based Access Control
+Protected REST endpoints
+Method-level authorization
+Frontend route protection
+Database Engineering
+Relational data modeling
+Entity relationships
+JPA/Hibernate ORM
+Repository abstractions
+Foreign key relationships
+Structured persistence
+Workflow Engineering
+Deployment state machine
+Status-transition validation
+Approval workflows
+Audit trails
+Notification system
+Environment-based deployment tracking
+Frontend Engineering
+React component architecture
+React Router
+Protected routes
+Authentication context
+Axios API integration
+Role-aware navigation
+Tailwind CSS
+Responsive dashboard interfaces
+Why DevFlow?
+
+DevFlow was designed to demonstrate real-world software engineering concepts rather than functioning as a simple CRUD application.
+
+The platform combines:
+
+Authentication
+      +
+Authorization
+      +
+REST APIs
+      +
+Database Management
+      +
+Business Logic
+      +
+Workflow State Management
+      +
+Auditability
+      +
+Notifications
+      +
+Dashboard Analytics
+
+This makes DevFlow particularly relevant for demonstrating experience in:
+
+Software Engineering
+Java Development
+Backend Development
+Spring Boot
+Full-Stack Development
+REST API Engineering
+Database Design
+Application Security
+DevSecOps
+Software Architecture
+Future Enhancements
+
+Potential improvements include:
+
+CI/CD pipeline integration
+GitHub Actions integration
+Jenkins integration
+Docker containerization
+Kubernetes deployment
+Cloud deployment
+Automated deployment execution
+Real-time notifications
+Email notifications
+Advanced deployment analytics
+Application monitoring
+Centralized logging
+Automated testing pipelines
+Deployment health monitoring
+Integration with GitHub repositories
+Learning Outcomes
+
+Through DevFlow, the project demonstrates practical experience with:
+
+Designing layered backend applications
+Building RESTful APIs using Spring Boot
+Implementing JWT-based authentication
+Implementing role-based authorization
+Designing relational database models
+Using JPA/Hibernate for persistence
+Managing transactional business workflows
+Implementing state-machine based validation
+Building React frontend applications
+Integrating frontend and backend systems
+Designing secure role-aware applications
+Implementing auditability and traceability
+Structuring production-oriented full-stack systems
+License
+
+This project is developed for educational, portfolio, and demonstration purposes.
